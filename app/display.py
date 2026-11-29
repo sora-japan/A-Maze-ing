@@ -1,32 +1,83 @@
+"""迷路のテキスト描画モジュール。
+
+Maze オブジェクトから 2 文字/セル方式の ASCII 文字列を組み立てる。
+壁には任意で ANSI カラーを適用できる。入出力 (print/input) は行わない。
+
+ANSI カラーの仕組み:
+    壁文字を色付けする時は '<色コード><文字><リセットコード>' の並びにする。
+    例: '\\033[31m+\\033[0m' で 赤い '+' になる。
+    リセット (\\033[0m) を付けないと以降の表示まで色が引きずられるので、
+    必ず色付けとリセットをペアで出力する。_paint 関数がこれを担う。
+
+公開 API:
+    to_text(maze, show_path=False, color=""): 迷路の文字列を返す
+    WALL_COLORS: 色切替用の ANSI エスケープコード一覧
+    RESET: 色リセットコード
+"""
 from tests.fixtures.dummy_maze import DummyMaze
 
 
-def _wall_row(maze: DummyMaze, y: int) -> str:
+RESET = "\033[0m"
+WALL_COLORS = ("", "\033[31m", "\033[32m", "\033[33m", "\033[34m")
+
+
+def _paint(s: str, color: str) -> str:
+    """文字列 s に ANSI カラーコードを適用した文字列を返す。
+
+    ANSI カラーは '<色コード><文字><リセットコード>' の並びで指定する決まり。
+    リセットが無いと以降の出力まで色が引きずられるため、f"{color}{s}{RESET}"
+    の形で 3 要素を連結して返している。
+
+    color が空文字の場合は s をそのまま返す（色付けなし）。
+
+    Args:
+        s: 色付け対象の文字列（例: '+', '|', '--'）。
+        color: ANSI エスケープコード（例: '\\033[31m'）。
+            空文字なら色付けなし。
+
+    Returns:
+        色付け済み文字列。color が空ならそのまま返す。
+    """
+    if color:
+        return f"{color}{s}{RESET}"
+    return s
+
+
+def _wall_row(maze: DummyMaze, y: int, color: str = "") -> str:
     """y 行目のセルの北側に沿った壁ラインを生成する。
 
     各セルについて北に壁があれば '--'、通路なら '  ' を並べ、
-    '+' で区切った 1 本の文字列を返す。
+    '+' で区切った 1 本の文字列を返す。壁文字（'+' と '--'）は
+    color が指定されていれば ANSI カラーで色付けする。
 
     Args:
         maze: 描画対象の迷路オブジェクト。
         y: 対象となるセル行のインデックス（0 始まり）。
+        color: 壁文字に適用する ANSI エスケープコード。
+            空文字なら色付けなし。
 
     Returns:
-        '+--+--+--+' のような壁ラインの文字列。
+        '+--+--+--+' のような壁ラインの文字列（色付き文字列を含むこともある）。
     """
     row = ""
     for x in range(maze.width):
-        row += "+"
-        row += "--" if maze.has_wall(x, y, "N") else "  "
-    row += "+"
+        row += _paint("+", color)
+        row += _paint("--", color) if maze.has_wall((x, y), "N") else "  "
+    row += _paint("+", color)
     return row
 
 
-def _cell_row(maze: DummyMaze, y: int, path_cells: set[tuple[int, int]] | None = None) -> str:
+def _cell_row(
+        maze: DummyMaze,
+        y: int,
+        path_cells: set[tuple[int, int]] | None = None,
+        color: str = ""
+        ) -> str:
     """y 行目のセル中身ラインを生成する。
 
     各セルについて左の壁（西に壁があれば '|'、なければ ' '）と、
     セル内部の 2 文字分を並べ、最後に右端の壁を付けて返す。
+    壁文字（'|'）は color が指定されていれば ANSI カラーで色付けする。
     セル内部の優先順位:
         1. 入口 → 'S '
         2. 出口 → 'E '
@@ -38,13 +89,15 @@ def _cell_row(maze: DummyMaze, y: int, path_cells: set[tuple[int, int]] | None =
         y: 対象となるセル行のインデックス（0 始まり）。
         path_cells: 経路に含まれるセル座標の集合。None または空集合なら
             経路マークを表示しない。
+        color: 壁文字に適用する ANSI エスケープコード。
+            空文字なら色付けなし。
 
     Returns:
-        '|S       |' のようなセル中身ラインの文字列。
+        '|S       |' のようなセル中身ラインの文字列（色付き文字列を含むこともある）。
     """
     row = ""
     for x in range(maze.width):
-        row += "|" if maze.has_wall(x, y, "W") else " "
+        row += _paint("|", color) if maze.has_wall((x, y), "W") else " "
         if (x, y) == maze.entry:
             row += "S "
         elif (x, y) == maze.exit:
@@ -53,27 +106,30 @@ def _cell_row(maze: DummyMaze, y: int, path_cells: set[tuple[int, int]] | None =
             row += ". "
         else:
             row += "  "
-    row += "|"
+    row += _paint("|", color)
     return row
 
 
-def _bottom_row(maze: DummyMaze) -> str:
+def _bottom_row(maze: DummyMaze, color: str = "") -> str:
     """迷路の下辺となる壁ラインを生成する。
 
     最下段セル（y = height - 1）の南側の壁情報から 1 本の壁ラインを作る。
+    壁文字（'+' と '--'）は color が指定されていれば ANSI カラーで色付けする。
 
     Args:
         maze: 描画対象の迷路オブジェクト。
+        color: 壁文字に適用する ANSI エスケープコード。
+            空文字なら色付けなし。
 
     Returns:
-        '+--+--+--+' のような下辺の壁ライン文字列。
+        '+--+--+--+' のような下辺の壁ライン文字列（色付き文字列を含むこともある）。
     """
     y = maze.height - 1
     row = ""
     for x in range(maze.width):
-        row += "+"
-        row += "--" if maze.has_wall(x, y, "S") else "  "
-    row += "+"
+        row += _paint("+", color)
+        row += _paint("--", color) if maze.has_wall((x, y), "S") else "  "
+    row += _paint("+", color)
     return row
 
 
@@ -109,19 +165,21 @@ def _path_cells(maze: DummyMaze) -> set[tuple[int, int]]:
     return cells
 
 
-def to_text(maze: DummyMaze, show_path: bool = False) -> str:
+def to_text(maze: DummyMaze, show_path: bool = False, color: str = "") -> str:
     """迷路を 2 文字/セル方式のテキスト表現に変換して返す。
 
     各 y 行について '壁ライン → セル中身ライン' の 2 行を並べ、
     最後に下辺の壁ラインを付加して 1 枚の絵として組み立てる。
     show_path が True の場合、入口から出口への経路を '. ' で重ね表示する。
-    基本は ASCII 文字で描画するが、将来 ANSI カラーや Unicode 罫線を
-    混ぜる拡張も見据えてテキスト全般を扱う想定。
+    color が指定されれば壁文字のみ ANSI カラーで色付けする
+    （入口 'S'・出口 'E'・経路 '. ' は色付けしない）。
 
     Args:
         maze: 描画対象の迷路オブジェクト。
         show_path: True の時、_path_cells で算出した経路セルに '. ' を
             重ねて表示する。入口 'S' と出口 'E' は経路より優先される。
+        color: 壁文字に適用する ANSI エスケープコード。
+            WALL_COLORS の要素を渡す想定。空文字なら色付けなし。
 
     Returns:
         改行区切りで 1 枚にまとまった迷路のテキスト表現。
@@ -129,9 +187,9 @@ def to_text(maze: DummyMaze, show_path: bool = False) -> str:
     lines: list[str] = []
     path_cells = _path_cells(maze) if show_path else set()
     for y in range(maze.height):
-        lines.append(_wall_row(maze, y))
-        lines.append(_cell_row(maze, y, path_cells))
-    lines.append(_bottom_row(maze))
+        lines.append(_wall_row(maze, y, color))
+        lines.append(_cell_row(maze, y, path_cells, color))
+    lines.append(_bottom_row(maze, color))
     return "\n".join(lines)
 
 

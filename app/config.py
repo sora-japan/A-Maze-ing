@@ -1,3 +1,5 @@
+from typing import Any
+
 from pydantic import BaseModel, field_validator, model_validator, ValidationError
 
 
@@ -132,7 +134,7 @@ def parse_config(path: str) -> "MazeConfig":
             - ENTRY / EXIT が 'x,y' 形式でない、または整数に変換できない
             - MazeConfig のバリデーションに失敗した
     """
-    data: dict[str, str] = {}
+    data: dict[str, Any] = {}
     try:
         with open(path, "r") as f:
             for line_no, line in enumerate(f, start=1):
