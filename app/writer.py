@@ -1,8 +1,11 @@
+from typing import Any
+
+
 class WriteError(Exception):
     """迷路のファイル書き出しで発生するエラー"""
 
 
-def write_maze(maze, path: str) -> None:
+def write_maze(maze: Any, path: str) -> None:
     """迷路を課題指定のフォーマットでファイルに書き出す。
 
     出力形式（課題 IV.5）:
@@ -16,8 +19,9 @@ def write_maze(maze, path: str) -> None:
     全行末尾は '\\n' で終わる。既存ファイルは上書きされる。
 
     Args:
-        maze: 書き出し対象の迷路オブジェクト。
-            cell(x, y)、entry、exit、solve() を持つ必要がある。
+        maze: 書き出し対象の迷路オブジェクト。Any 型だが、実際には
+            width / height / grid / entry / exit / solve() を持つこと。
+            grid は grid[y][x] で 4bit 壁情報の int を返す二次元リスト。
         path: 出力ファイルのパス。
 
     Raises:
@@ -30,7 +34,7 @@ def write_maze(maze, path: str) -> None:
             for y in range(maze.height):
                 row = ""
                 for x in range(maze.width):
-                    row += f"{maze.cell(x, y):x}"
+                    row += f"{maze.grid[y][x]:x}"
                 f.write(row + "\n")
 
             f.write("\n")
