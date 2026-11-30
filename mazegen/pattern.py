@@ -1,13 +1,4 @@
 """迷路の中央に描く「42」パターンの形と、置く位置の計算。"""
-# 順番	やること	ファイル
-# 1	「42」の形をデータとして決める	pattern.py
-# 2	盤面のどこに置くかを計算する。入らなければ「置けない」と返す	pattern.py
-# 3	DFS が「42」のマスに入らないようにする	generator.py
-# 4	入口や出口が「42」のマスに重なったらエラーにする	generator.py
-# 5	「42」のマスの座標を、表示する側（Bさん）が使えるようにする	generator.py / maze.py
-
-# 中央の定義は maze_analyzer.py で要確認
-
 PATTERN_42 = [
     "#...###",
     "#.....#",
@@ -56,13 +47,31 @@ def pattern_position(width: int, height: int) -> tuple[int, int]:
     return (x, y)
 
 
+def pattern_cells(width: int, height: int) -> set[tuple[int, int]]:
+    """「42」パターンの閉じたマスの座標を、盤面の座標で返す。
+
+    パターンを盤面の中央に置いたときに、"#" にあたるマスの座標を集める。
+
+    Args:
+        width: 盤面の横方向（x）のマスの数。
+        height: 盤面の縦方向（y）のマスの数。
+
+    Returns:
+        閉じたマスの座標 (x, y) の集合。
+
+    Raises:
+        ValueError: 盤面が小さく、パターンを置けない場合。
+    """
+    pattern_x, pattern_y = pattern_position(width, height)
+    coordinates = set()
+    for y, patterns in enumerate(PATTERN_42):
+        for x, pattern in enumerate(patterns):
+            if pattern == "#":
+                coordinates.add((x + pattern_x, y + pattern_y))
+    return coordinates
+
+
 if __name__ == "__main__":
-    for pattern in PATTERN_42:
-        print(pattern)
-    print(len(PATTERN_42[0]))
-    result = pattern_position(20, 15)
+    result = pattern_cells(20, 15)
     print(result)
-    result = pattern_position(9, 7)
-    print(result)
-    result = pattern_position(8, 7)
-    print(result)
+    print(len(result))
