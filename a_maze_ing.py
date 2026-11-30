@@ -44,6 +44,9 @@ def main() -> int:
     except (ConfigError, WriteError) as e:
         print(f"{e}", file=sys.stderr)
         return 1
+    except Exception as e:
+        print(f"Unexpected Error: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
