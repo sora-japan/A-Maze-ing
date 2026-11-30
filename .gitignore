@@ -2,3 +2,5 @@
 .env
 __pycache__/
 *.pyc
+maze.txt
+.mypy_cache/
