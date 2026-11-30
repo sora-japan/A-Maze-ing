@@ -1,9 +1,86 @@
+"""迷路を生成する MazeGenerator クラス。"""
+import random
+from dataclasses import dataclass
+
+from mazegen.maze import Maze
+
+DIRECTIONS = ["N", "E", "S", "W"]
+
 
 @dataclass
-class MazeGenerator():
+class MazeGenerator:
+    """設定にもとづいて迷路を生成するクラス。
+
+    現在は PERFECT=True の完全迷路（入口から出口への道が1本だけの迷路）
+    のみに対応している。exit と perfect は受け取るが、まだ使っていない。
+
+    Attributes:
+        width: 横方向（x）のマスの数。
+        height: 縦方向（y）のマスの数。
+        entry: 入口の座標 (x, y)。迷路づくりの開始位置にも使う。
+        exit: 出口の座標 (x, y)。
+        perfect: 完全迷路を作るなら True。
+        seed: 乱数の seed。同じ値なら毎回同じ迷路になる。
+    """
     width: int
     height: int
-    entry: tuple
-    exit: tuple
+    entry: tuple[int, int]
+    exit: tuple[int, int]
     perfect: bool
     seed: int
+
+    def generate(self) -> Maze:
+        """DFS（深さ優先探索）で完全迷路を生成する。
+
+        すべての壁が閉じた盤面から始め、entry のマスから
+        まだ訪問していない隣のマスへランダムに進みながら壁を消していく。
+        進める隣がなくなったら1つ前のマスに戻り、
+        すべてのマスを訪問するまで繰り返す。
+        再帰ではなく、スタックとループで実装している。
+
+        Returns:
+            生成した迷路。
+
+        Raises:
+            ValueError: entry が迷路の範囲外の場合。
+        """
+        maze = Maze(self.width, self.height)
+        start = self.entry
+        if maze.range_judge(start) is False:
+            raise ValueError(f"開始位置が範囲外です: {start}")
+        stack = []  # スタートから今いるマスまでの道標
+        visited = set()  # これまでに一度でも通ったマス全部
+        stack.append(start)
+        visited.add(start)
+        rng = random.Random(self.seed)
+        while stack:
+            coordinates = stack[-1]
+            direction_coordinates = []
+            for direction in DIRECTIONS:
+                neighbor = maze.neighbor(coordinates, direction)
+                range_judge = maze.range_judge(neighbor)
+                if neighbor in visited or range_judge is False:
+                    continue
+                direction_coordinates.append((direction, neighbor))
+            if not direction_coordinates:
+                coordinates = stack.pop()
+                continue
+            choice_direction, choice_coordinates = rng.choice(
+                direction_coordinates
+            )
+            maze.remove_wall(coordinates, choice_direction)
+            stack.append(choice_coordinates)
+            visited.add(choice_coordinates)
+        return maze
+
+
+if __name__ == "__main__":
+    width = 4
+    height = 4
+    entry = (0, 0)
+    seed = 42
+    exit = (2, 2)
+    perfect = True
+    maze_generate = MazeGenerator(width, height, entry, exit, perfect, seed)
+    result = maze_generate.generate()
+    print(result)
