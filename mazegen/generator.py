@@ -13,8 +13,8 @@ DIRECTIONS = ["N", "E", "S", "W"]
 class MazeGenerator:
     """設定にもとづいて迷路を生成するクラス。
 
-    現在は PERFECT=True の完全迷路（入口から出口への道が1本だけの迷路）
-    のみに対応している。perfect は受け取るが、まだ使っていない。
+    PERFECT=True なら完全迷路（入口から出口への道が1本だけの迷路）を、
+    PERFECT=False なら行き止まりをなくしてループを作った迷路を生成する。
 
     Attributes:
         width: 横方向（x）のマスの数。
@@ -33,7 +33,7 @@ class MazeGenerator:
     seed: int
 
     def generate(self) -> Maze:
-        """DFS（深さ優先探索）で完全迷路を生成する。
+        """DFS（深さ優先探索）で迷路を生成する。
 
         すべての壁が閉じた盤面から始め、entry のマスから
         まだ訪問していない隣のマスへランダムに進みながら壁を消していく。
@@ -44,6 +44,9 @@ class MazeGenerator:
         盤面に「42」パターンを置ける大きさなら、DFS を始める前に
         パターンのマスを訪問済みとして扱い、壁が閉じたまま残るようにする。
         置けない大きさなら、パターンは省略し、pattern_cells は空のままにする。
+
+        perfect が False の場合は、完全迷路を作ったあとに
+        _remove_dead_ends で行き止まりをなくし、ループを作る。
 
         Returns:
             生成した迷路。
@@ -95,7 +98,48 @@ class MazeGenerator:
             maze.remove_wall(coordinates, choice_direction)
             stack.append(choice_coordinates)
             visited.add(choice_coordinates)
+        if self.perfect is False:
+            self._remove_dead_ends(maze, rng)
         return maze
+
+    def _remove_dead_ends(self, maze: Maze, rng: random.Random) -> None:
+        """行き止まりのマスの壁を1枚ずつ消して、行き止まりをなくす。
+
+        最初に全マスから行き止まりを集め、1つずつ処理する。
+        前の処理で壁が消えて行き止まりでなくなったマスは飛ばす。
+        閉じている壁のうち、外周でも「42」パターンに面してもいない壁から
+        1枚をランダムに選んで消す。完全迷路の壁を消すので、
+        消すたびにループが1つできる。
+
+        消せる壁がないマスは、行き止まりのまま残る。
+        今の「42」パターンの形では、パターンの中に2マス残る。
+
+        Args:
+            maze: DFS で生成した完全迷路。直接書き換える。
+            rng: generate で作った乱数の道具。DFS の続きとして使う。
+        """
+        dead_ends = []
+        for y in range(maze.height):
+            for x in range(maze.width):
+                if maze.is_dead_end((x, y)):
+                    dead_ends.append((x, y))
+        for dead_end in dead_ends:
+            if maze.is_dead_end(dead_end) is False:
+                continue
+            removable_directions = []
+            for direction in DIRECTIONS:
+                if maze.has_wall(dead_end, direction) is False:
+                    continue
+                neighbor = maze.neighbor(dead_end, direction)
+                if maze.range_judge(neighbor) is False:
+                    continue
+                if neighbor in maze.pattern_cells:
+                    continue
+                removable_directions.append(direction)
+            if not removable_directions:
+                continue
+            choice_direction = rng.choice(removable_directions)
+            maze.remove_wall(dead_end, choice_direction)
 
 
 if __name__ == "__main__":
@@ -104,7 +148,7 @@ if __name__ == "__main__":
     entry = (0, 0)
     seed = 42
     exit = (2, 2)
-    perfect = True
+    perfect = False
     maze_generate = MazeGenerator(width, height, entry, exit, perfect, seed)
     result = maze_generate.generate()
     print(result)
