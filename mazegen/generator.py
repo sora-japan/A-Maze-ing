@@ -49,13 +49,19 @@ class MazeGenerator:
             生成した迷路。
 
         Raises:
-            ValueError: entry が迷路の範囲外の場合、または
+            ValueError: entry か exit が迷路の範囲外の場合、
+                entry と exit が同じ場合、または
                 entry か exit が「42」パターンのマスと重なっている場合。
         """
         maze = Maze(self.width, self.height)
         start = self.entry
+        goal = self.exit
         if maze.range_judge(start) is False:
-            raise ValueError(f"開始位置が範囲外です: {start}")
+            raise ValueError(f"入口の位置が範囲外です: {start}")
+        if maze.range_judge(goal) is False:
+            raise ValueError(f"出口の位置が範囲外です: {goal}")
+        if start == goal:
+            raise ValueError(f"入口と出口の位置が同じです: {start}")
         visited = set()  # これまでに一度でも通ったマス全部
         if can_place_pattern(self.width, self.height) is True:
             cell_42 = pattern_cells(self.width, self.height)
@@ -65,10 +71,8 @@ class MazeGenerator:
                 raise ValueError(
                     f"入口が「42」のマスと重なっています: {start}"
                 )
-            elif self.exit in cell_42:
-                raise ValueError(
-                    f"出口が「42」のマスと重なっています: {self.exit}"
-                )
+            elif goal in cell_42:
+                raise ValueError(f"出口が「42」のマスと重なっています: {goal}")
         stack = []  # スタートから今いるマスまでの道標
         stack.append(start)
         visited.add(start)
