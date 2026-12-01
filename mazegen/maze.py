@@ -5,24 +5,24 @@ ALL_WALLS = 0b1111
 # ビット番号 0 ~ 3 の順番 北東南西
 # 2進数の桁([1, 1, 0, 1])に直した際は,西南東北
 DIRECTION_BITS = {
-    'N': 0,
-    'E': 1,
-    'S': 2,
-    'W': 3,
+    "N": 0,
+    "E": 1,
+    "S": 2,
+    "W": 3,
 }
 
 DIRECTION_DELTAS = {
-    'N': (0, -1),
-    'E': (1, 0),
-    'S': (0, 1),
-    'W': (-1, 0),
+    "N": (0, -1),
+    "E": (1, 0),
+    "S": (0, 1),
+    "W": (-1, 0),
 }
 
 OPPOSITE_DIRECTION = {
-    'N': 'S',
-    'E': 'W',
-    'S': 'N',
-    'W': 'E',
+    "N": "S",
+    "E": "W",
+    "S": "N",
+    "W": "E",
 }
 
 
@@ -37,10 +37,15 @@ class Maze:
         width: 横方向（x）のマスの数。
         height: 縦方向（y）のマスの数。
         grid: 各マスの壁の値。grid[y][x] の順で参照する。
+        pattern_cells: 「42」パターンの閉じたマスの座標。置けなかった場合は空。
     """
+
     width: int
     height: int
     grid: list[list[int]] = field(init=False)
+    pattern_cells: set[tuple[int, int]] = field(
+        init=False, default_factory=set
+    )
 
     def __post_init__(self) -> None:
         """すべてのマスを、4方向の壁が閉じた状態で初期化する。"""
@@ -76,7 +81,7 @@ class Maze:
             ValueError: 座標が迷路の範囲外の場合。
         """
         if not self.range_judge(coordinates):
-            raise ValueError(f'座標が範囲外です: {coordinates}')
+            raise ValueError(f"座標が範囲外です: {coordinates}")
         x, y = coordinates
         grid_num = self.grid[y][x]
         bit = DIRECTION_BITS[direction]
@@ -84,7 +89,7 @@ class Maze:
         return (grid_num & mask) != 0
 
     def neighbor(
-        self, coordinates: tuple[int, int], direction: str
+            self, coordinates: tuple[int, int], direction: str
     ) -> tuple[int, int]:
         """指定したマスから、指定した方向に1マス進んだ先の座標を返す。
 
@@ -121,12 +126,10 @@ class Maze:
                 指定した壁が外周の壁の場合。
         """
         if not self.range_judge(coordinates):
-            raise ValueError(f'座標が範囲外です: {coordinates}')
+            raise ValueError(f"座標が範囲外です: {coordinates}")
         new_coordinates = self.neighbor(coordinates, direction)
         if not self.range_judge(new_coordinates):
-            raise ValueError(
-                f'外周の壁は消せません: {new_coordinates}'
-            )
+            raise ValueError(f"外周の壁は消せません: {new_coordinates}")
         self._clear_wall_bit(coordinates, direction)
         new_direction = OPPOSITE_DIRECTION[direction]
         self._clear_wall_bit(new_coordinates, new_direction)
@@ -150,7 +153,7 @@ class Maze:
         self.grid[y][x] = grid_num & ~mask
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     maze = Maze(3, 2)
     result = maze.range_judge((0, 1))
     print(result)
@@ -163,17 +166,17 @@ if __name__ == '__main__':
     result = maze.range_judge((0, 0))
     print(result)
     print(maze.grid)
-    print('===has_wallメソッドの確認===')
+    print("===has_wallメソッドの確認===")
     bit = 1 << 3
     print(bit)
     print(0b1000)
-    print(maze.has_wall((0, 0), 'N'))
-    print(maze.has_wall((2, 0), 'N'))
-    print('===neighborメソッドの確認===')
-    print(maze.neighbor((1, 1), 'N'))
-    print(maze.neighbor((1, 1), 'E'))
-    print(maze.neighbor((1, 1), 'S'))
-    print(maze.neighbor((1, 1), 'W'))
-    print('===remove_wallメソッドの確認===')
-    maze.remove_wall((0, 0), 'E')
+    print(maze.has_wall((0, 0), "N"))
+    print(maze.has_wall((2, 0), "N"))
+    print("===neighborメソッドの確認===")
+    print(maze.neighbor((1, 1), "N"))
+    print(maze.neighbor((1, 1), "E"))
+    print(maze.neighbor((1, 1), "S"))
+    print(maze.neighbor((1, 1), "W"))
+    print("===remove_wallメソッドの確認===")
+    maze.remove_wall((0, 0), "E")
     print(maze.grid)
