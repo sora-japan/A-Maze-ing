@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mazegen"
+version = "1.0.0"
+description = "Maze generator with perfect and loop modes and a shortest-path solver"
+readme = "MAZEGEN.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE.md"]
+authors = [
+    { name = "snagasak" },
+    { name = "tfujikaw" },
+]
+
+[tool.setuptools]
+packages = ["mazegen"]
