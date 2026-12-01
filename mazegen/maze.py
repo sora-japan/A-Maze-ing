@@ -89,7 +89,7 @@ class Maze:
         return (grid_num & mask) != 0
 
     def neighbor(
-            self, coordinates: tuple[int, int], direction: str
+        self, coordinates: tuple[int, int], direction: str
     ) -> tuple[int, int]:
         """指定したマスから、指定した方向に1マス進んだ先の座標を返す。
 
@@ -109,7 +109,7 @@ class Maze:
         return new_coordinates
 
     def remove_wall(
-            self, coordinates: tuple[int, int], direction: str
+        self, coordinates: tuple[int, int], direction: str
     ) -> None:
         """指定したマスの、指定した方向の壁を消す。
 
@@ -135,7 +135,7 @@ class Maze:
         self._clear_wall_bit(new_coordinates, new_direction)
 
     def _clear_wall_bit(
-            self, coordinates: tuple[int, int], direction: str
+        self, coordinates: tuple[int, int], direction: str
     ) -> None:
         """1つのマスの、指定した方向のビットだけを 0 にする。
 
@@ -151,6 +151,27 @@ class Maze:
         bit = DIRECTION_BITS[direction]
         mask = 1 << bit
         self.grid[y][x] = grid_num & ~mask
+
+    def is_dead_end(self, coordinates: tuple[int, int]) -> bool:
+        """指定したマスが行き止まり（3方向が壁で閉じている）かを判定する。
+
+        4方向とも閉じているマス（「42」パターンのマスなど）は
+        行き止まりとはみなさない。
+
+        Args:
+            coordinates: マスの座標 (x, y)。
+
+        Returns:
+            行き止まりなら True、そうでなければ False。
+
+        Raises:
+            ValueError: 座標が迷路の範囲外の場合。
+        """
+        wall_count = 0
+        for direction in DIRECTION_BITS:
+            if self.has_wall(coordinates, direction):
+                wall_count += 1
+        return wall_count == 3
 
 
 if __name__ == "__main__":
@@ -180,3 +201,8 @@ if __name__ == "__main__":
     print("===remove_wallメソッドの確認===")
     maze.remove_wall((0, 0), "E")
     print(maze.grid)
+    print("===is_dead_endメソッドの確認===")
+    print(maze.is_dead_end((1, 1)))
+    print(maze.is_dead_end((0, 0)))
+    maze.remove_wall((0, 0), "S")
+    print(maze.is_dead_end((0, 0)))
