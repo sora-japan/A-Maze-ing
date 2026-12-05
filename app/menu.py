@@ -1,13 +1,13 @@
 """対話メニューの実装。
 
-迷路の表示・経路表示切替・壁色切替・終了を提供する対話ループ。
+迷路の表示・再生成・経路表示切替・壁色切替・終了を提供する対話ループ。
 標準入出力 (input / print) を扱う唯一のモジュール
 （display.py は文字列を返すだけで、入出力はここに集約）。
 
 公開 API:
-    run(maze): 対話ループを起動する
+    run(maze, regenerate=None): 対話ループを起動する
 """
-from typing import Any
+from typing import Any, Callable
 
 from app.display import to_text, WALL_COLORS
 
@@ -21,20 +21,24 @@ def _print_menu() -> None:
     print("4. Quit")
 
 
-def run(maze: Any) -> None:
+def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
     """対話メニューを起動する。
 
     ループ構造:
         1. 現在の状態（show_path, color_index）で迷路を描画
+            - 壁色: WALL_COLORS[color_index]
+            - 42 パターン色: WALL_COLORS[(color_index + 1) % N]（壁と連動）
         2. メニュー表示
         3. ユーザー入力の受け取り
         4. 入力に応じて状態更新 or 終了
         5. ループ先頭に戻る（次の描画で状態反映）
 
     サポートする操作:
-        '1' (Re-generate): 現状は未実装、メッセージのみ
+        '1' (Re-generate): regenerate コールバックで新しい迷路を取得。
+            regenerate=None の場合はメッセージを出すだけ。
         '2' (Show / Hide the shortest path): show_path のトグル
-        '3' (Rotate the wall colours): color_index を次へ進める
+        '3' (Rotate the wall colours): color_index を次へ進める。
+            壁色と 42 パターン色が同時に循環する。
         '4' (Quit): ループを抜けて関数を終了
 
     エラー処理:
@@ -45,12 +49,16 @@ def run(maze: Any) -> None:
         maze: 描画対象の迷路オブジェクト（to_text に渡せるもの）。
             Any 型だが、実際には display.to_text が受け入れる形
             （width / height / has_wall / entry / exit / pattern_cells / solve）。
+        regenerate: 新しい迷路を作って返すコールバック関数。
+            '1' を押した時に呼び出される。None なら再生成機能無効。
+            a_maze_ing.py がランダム seed で再生成する関数を渡す。
     """
     show_path = False
     color_index = 0
     while True:
         color = WALL_COLORS[color_index]
-        print(to_text(maze, show_path, color))
+        pattern_color = WALL_COLORS[(color_index + 1) % len(WALL_COLORS)]
+        print(to_text(maze, show_path, color, pattern_color))
         _print_menu()
         try:
             choice = input("Choice? (1-4): ")
@@ -59,7 +67,10 @@ def run(maze: Any) -> None:
             return
 
         if choice == "1":
-            print("not yet")
+            if regenerate is None:
+                print("Re-generate is not available (needs a_maze_ing.py integration)")
+            else:
+                maze = regenerate()
         elif choice == "2":
             show_path = not show_path
         elif choice == "3":
