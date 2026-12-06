@@ -68,7 +68,8 @@ def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
 
         if choice == "1":
             if regenerate is None:
-                print("Re-generate is not available (needs a_maze_ing.py integration)")
+                print("Re-generate is not available "
+                      "(needs a_maze_ing.py integration)")
             else:
                 maze = regenerate()
         elif choice == "2":

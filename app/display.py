@@ -222,4 +222,5 @@ if __name__ == "__main__":
     from tests.fixtures.dummy_maze import make_small_maze
     maze = make_small_maze()
     maze.pattern_cells = {(1, 1)}
-    print(to_text(maze, show_path=True, color=WALL_COLORS[1], pattern_color=WALL_COLORS[2]))
+    print(to_text(maze, show_path=True, color=WALL_COLORS[1],
+                  pattern_color=WALL_COLORS[2]))

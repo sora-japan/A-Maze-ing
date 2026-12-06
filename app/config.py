@@ -11,7 +11,12 @@ config.txt（KEY=VALUE 形式）を読み、pydantic ベースの MazeConfig と
 """
 from typing import Any
 
-from pydantic import BaseModel, field_validator, model_validator, ValidationError
+from pydantic import (
+    BaseModel,
+    field_validator,
+    model_validator,
+    ValidationError
+)
 
 
 class MazeConfig(BaseModel):
@@ -163,9 +168,12 @@ def parse_config(path: str) -> "MazeConfig":
                     key, value = line.split("=", 1)
                     key = key.lower()
                 except ValueError as e:
-                    raise ConfigError(f"{path}:{line_no}: invalid line (no '='): {line!r}") from e
+                    raise ConfigError(f"{path}:{line_no}: "
+                                      f"invalid line (no '='): "
+                                      f"{line!r}") from e
                 if key in data:
-                    raise ConfigError(f"{path}:{line_no}: duplicate key: {key!r}")
+                    raise ConfigError(f"{path}:{line_no}: "
+                                      f"duplicate key: {key!r}")
                 data[key] = value
     except OSError as e:
         raise ConfigError(f"{path}: cannot open file: {e}") from e
@@ -180,7 +188,8 @@ def parse_config(path: str) -> "MazeConfig":
             x_pos, y_pos = data[k].split(",", 1)
             data[k] = (int(x_pos), int(y_pos))
         except ValueError as e:
-            raise ConfigError(f"{path}: invalid {k} format: {data[k]!r} (expected 'x,y')") from e
+            raise ConfigError(f"{path}: invalid {k} format: "
+                              f"{data[k]!r} (expected 'x,y')") from e
 
     try:
         return MazeConfig(**data)
