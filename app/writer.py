@@ -5,9 +5,10 @@
 
 公開 API:
     WriteError: 書き出し失敗時の例外
-    write_maze(maze, path): Maze を課題フォーマットでファイルに書き出す
+    write_maze(maze, entry, exit, path, output_file):
+        Maze を課題フォーマットでファイルに書き出す
 """
-from typing import Any
+from mazegen import Maze
 
 
 class WriteError(Exception):
@@ -18,7 +19,8 @@ class WriteError(Exception):
     """
 
 
-def write_maze(maze: Any, path: str) -> None:
+def write_maze(maze: Maze, entry: tuple[int, int], exit: tuple[int, int],
+               path: str, output_file: str) -> None:
     """迷路を課題指定のフォーマットでファイルに書き出す。
 
     出力形式（課題 IV.5）:
@@ -32,10 +34,12 @@ def write_maze(maze: Any, path: str) -> None:
     全行末尾は '\\n' で終わる。既存ファイルは上書きされる。
 
     Args:
-        maze: 書き出し対象の迷路オブジェクト。Any 型だが、実際には
-            width / height / grid / entry / exit / solve() を持つこと。
+        maze: 書き出し対象の迷路。width / height / grid を参照する。
             grid は grid[y][x] で 4bit 壁情報の int を返す二次元リスト。
-        path: 出力ファイルのパス。
+        entry: 入口の座標 (x, y)。
+        exit: 出口の座標 (x, y)。
+        path: 入口から出口への最短経路。N/E/S/W の方向文字列。
+        output_file: 出力ファイルのパス。
 
     Raises:
         WriteError: ファイルの書き出しに失敗した場合
@@ -43,7 +47,7 @@ def write_maze(maze: Any, path: str) -> None:
             ディスク容量不足、close 時のフラッシュ失敗など）。
     """
     try:
-        with open(path, "w") as f:
+        with open(output_file, "w") as f:
             for y in range(maze.height):
                 row = ""
                 for x in range(maze.width):
@@ -52,10 +56,10 @@ def write_maze(maze: Any, path: str) -> None:
 
             f.write("\n")
 
-            f.write(f"{maze.entry[0]},{maze.entry[1]}\n")
+            f.write(f"{entry[0]},{entry[1]}\n")
 
-            f.write(f"{maze.exit[0]},{maze.exit[1]}\n")
+            f.write(f"{exit[0]},{exit[1]}\n")
 
-            f.write(f"{maze.solve()}\n")
+            f.write(f"{path}\n")
     except OSError as e:
-        raise WriteError(f"{path}: cannot write file: {e}") from e
+        raise WriteError(f"{output_file}: cannot write file: {e}") from e

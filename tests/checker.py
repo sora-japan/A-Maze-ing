@@ -5,8 +5,8 @@
 
 課題提供の maze_analyzer.py は出力ファイル (maze.txt) を読んで検証するが、
 本モジュールは **メモリ上の Maze オブジェクトを直接検証** する。
-インターフェース（width / height / has_wall / entry / exit / pattern_cells /
-solve）を満たすオブジェクトなら、DummyMaze でも本物の mazegen.Maze でも
+インターフェース（width / height / has_wall / neighbor / pattern_cells）を
+満たすオブジェクトなら、DummyMaze でも本物の mazegen.Maze でも
 検証できる（ダックタイピング）。
 
 想定する使い方:
@@ -30,7 +30,7 @@ solve）を満たすオブジェクトなら、DummyMaze でも本物の mazegen
     check_walls_correctness(maze): 壁の整合性
     check_out_walls(maze): 外周の壁
     check_big_space(maze): 3x3 以上の開放エリア無し
-    check_connectivity(maze): 全通路到達可能（42 パターン除外）
+    check_connectivity(maze, entry): 全通路到達可能（42 パターン除外）
 
 実行例（まとめて使う時）:
     source .venv/bin/activate
@@ -42,11 +42,10 @@ solve）を満たすオブジェクトなら、DummyMaze でも本物の mazegen
     )
     gen = MazeGenerator(20, 15, (0,0), (19,14), False, 42)
     m = gen.generate()
-    m.entry = gen.entry
     check_walls_correctness(m)
     check_out_walls(m)
     check_big_space(m)
-    check_connectivity(m)
+    check_connectivity(m, gen.entry)
     print('All checks PASSED')
     "
 """
@@ -192,11 +191,11 @@ def check_big_space(maze: Any) -> None:
                 )
 
 
-def check_connectivity(maze: Any) -> None:
+def check_connectivity(maze: Any, entry: tuple[int, int]) -> None:
     """全ての通路セルが入口から到達可能であるかを検証する。
 
     課題 IV.4 の「構造が完全な連結性を保証し、孤立したセルが存在しないこと」
-    に対応。入口 (maze.entry) から BFS で探索し、壁を通らずに到達できる
+    に対応。入口 (entry) から BFS で探索し、壁を通らずに到達できる
     全セルを visited に集める。最後に全セルを走査し、visited に含まれない
     セルがあれば CheckError を投げる。
 
@@ -205,8 +204,9 @@ def check_connectivity(maze: Any) -> None:
 
     Args:
         maze: 検証対象の迷路オブジェクト。
-            width / height / entry / has_wall / neighbor / pattern_cells
+            width / height / has_wall / neighbor / pattern_cells
             を持つこと。
+        entry: 入口の座標 (x, y)。探索の起点。
 
     Raises:
         CheckError: 42 パターン以外に到達不能なセルがある場合、
@@ -218,13 +218,12 @@ def check_connectivity(maze: Any) -> None:
         from tests.checker import check_connectivity
         gen = MazeGenerator(20, 15, (0,0), (19,14), False, 42)
         m = gen.generate()
-        m.entry = gen.entry
-        check_connectivity(m)
+        check_connectivity(m, gen.entry)
         print('OK')
         "
     """
-    queue = deque([maze.entry])
-    visited = {maze.entry}
+    queue = deque([entry])
+    visited = {entry}
     while queue:
         current = queue.popleft()
         for direction in "NWSE":
