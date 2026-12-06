@@ -24,24 +24,23 @@ A-Maze-ing は、設定ファイルを読み込んで迷路を生成し、その
 ### 必要な環境
 
 - Python 3.10 以上
-- 依存パッケージは `requirements.txt` に記載（`pydantic`、`flake8`、`mypy`）
+- 依存パッケージは `requirements.txt` に記載（`pydantic`、`flake8`、`mypy`、`build`）
 
 ### インストール
 
 ```sh
 make install                 # .venv を作り、requirements.txt をインストールする
-source .venv/bin/activate    # 以降のコマンドは仮想環境の中で実行する
 ```
 
-> `make run` などは `python3` をそのまま呼び出すため、先に仮想環境を有効にしてください。
-> 有効にしないと、システムの Python に `pydantic` がなく起動に失敗します。
+> `make run` / `make debug` / `make lint` は `.venv` の中の Python とツールを直接使うので、仮想環境を有効にしなくても動きます。
+> `python3 a_maze_ing.py ...` のように直接実行する場合は、先に `source .venv/bin/activate` で仮想環境を有効にしてください。
 
 ### 実行
 
 ```sh
-python3 a_maze_ing.py config.txt
-# または
 make run
+# または（仮想環境を有効にした状態で）
+python3 a_maze_ing.py config.txt
 ```
 
 引数は設定ファイルのパス 1 つだけです（ファイル名は自由）。起動すると次の順に処理します。
@@ -82,11 +81,11 @@ Choice? (1-4):
 | ルール | 内容 |
 |---|---|
 | `make install` | `.venv` を作成し、`requirements.txt` の依存をインストールする |
-| `make run` | `python3 a_maze_ing.py config.txt` を実行する |
-| `make debug` | `pdb` でメインスクリプトをデバッグ実行する |
+| `make run` | `.venv` の Python で `a_maze_ing.py config.txt` を実行する |
+| `make debug` | `.venv` の Python の `pdb` でメインスクリプトをデバッグ実行する |
 | `make clean` | `__pycache__`、`.mypy_cache` を削除する |
-| `make lint` | `flake8 .` と、課題指定のフラグを付けた `mypy .` を実行する |
-| `make lint-strict` | `flake8 .` と `mypy . --strict` を実行する |
+| `make lint` | `.venv` の `flake8 .` と、課題指定のフラグを付けた `mypy .` を実行する |
+| `make lint-strict` | `.venv` の `flake8 .` と `mypy . --strict` を実行する |
 
 ### エラー処理
 
@@ -108,8 +107,6 @@ Choice? (1-4):
   ```sh
   python3 tools/maze_analyzer.py maze.txt
   ```
-
-- `tests/checker.py`: メモリ上の `Maze` を直接検証する自作チェッカー。壁の整合性、外周の壁、3x3 の開放エリアがないこと、連結性を確認する。
 
 ## 設定ファイルの形式
 
@@ -218,10 +215,9 @@ SEED=42
 
 ### 検証
 
-`tools/maze_analyzer.py` と `tests/checker.py` で、複数のサイズ・seed・入口と出口の位置の組み合わせについて、次のことを確認しました。
+`tools/maze_analyzer.py` で、複数のサイズ・seed・入口と出口の位置の組み合わせについて、次のことを確認しました。
 
 - 壁の整合性がとれている。
-- 3x3 の開放エリアがない。
 - 全域が連結している。
 - `PERFECT=True` では完全迷路になっている。
 - `PERFECT=False` ではプレイ可能なボードになっている。
@@ -257,12 +253,12 @@ pip install mazegen-1.0.0-py3-none-any.whl
 ### ソースからビルドする
 
 ```sh
-python3 -m venv venv && source venv/bin/activate
-pip install build
+make install                # build も requirements.txt に含まれている
+source .venv/bin/activate
 python3 -m build            # dist/ に .whl と .tar.gz ができる
 ```
 
-ビルドの設定は `pyproject.toml` にあります。wheel に入るのは `mazegen/` だけです。
+`make install` を使わない場合は、仮想環境を作って `pip install build` してから `python3 -m build` を実行します。ビルドの設定は `pyproject.toml` にあります。wheel に入るのは `mazegen/` だけです。
 
 ### 基本的な使い方
 
@@ -332,7 +328,7 @@ except MazeGenError as e:
 | メンバー | 担当 | 主な成果物 |
 |---|---|---|
 | **tfujikaw**（生成コア） | `mazegen/` パッケージ | 迷路のデータ構造（`Maze`）、「42」パターン、DFS による完全迷路の生成、`PERFECT=False` の生成、BFS ソルバー、独自例外、`pyproject.toml` と wheel、`LICENSE.md` |
-| **snagasak**（アプリ） | `a_maze_ing.py` と `app/` | 設定ファイルのパーサーと検証（`pydantic`）、出力ファイルの書き出し、ASCII 表示と ANSI カラー、対話メニュー、エラー処理、`Makefile`、lint の設定、開発用のダミー迷路、妥当性チェッカー（`tests/checker.py`） |
+| **snagasak**（アプリ） | `a_maze_ing.py` と `app/` | 設定ファイルのパーサーと検証（`pydantic`）、出力ファイルの書き出し、ASCII 表示と ANSI カラー、対話メニュー、エラー処理、`Makefile`、lint の設定 |
 | 共同 | — | 互いの PR のレビュー、README |
 
 ### 当初の計画と、その変化
@@ -368,16 +364,14 @@ except MazeGenError as e:
 <!-- TODO: 二人の実感に合わせて見直す（下書き） -->
 
 - **担当の境界がはっきりしていた。** パッケージとアプリで分けたことで、互いのファイルがほとんど衝突しなかった。課題 VI（再利用性）の要件も自然に満たせた。
-- **ダミー迷路を作った。** これで、snagasak は tfujikaw の生成器の完成を待たずに、表示・書き出し・メニューを先に作れた。
 - **すべての変更をブランチと PR で取り込んだ。** 相手の担当部分も読む機会になった。
-- **生成器を確認する道具を用意した。** 妥当性チェッカーと配布物の analyzer で、生成器の出力を機械的に確認できた。
 
 ### 改善できる点
 
 <!-- TODO: 二人の実感に合わせて見直す（下書き） -->
 
 - **インターフェースの合意:** Phase 0 で `Maze` のインターフェースを固め切れなかった。そのため、結合時はアプリ側で迷路に属性を後から付けてしのぎ、最後に「入口・出口・経路を引数で渡す」形に作り直す手間がかかった。
-- **テスト:** `pytest` などによるユニットテストを十分に整備できなかった。検証は、チェッカーと analyzer、手動の実行が中心になった。
+- **テスト:** `pytest` などによるユニットテストを十分に整備できなかった。検証は、配布物の analyzer と手動の実行が中心になった。
 - **wheel の更新:** パッケージのソースを変更した後に、ルートの wheel を作り直すのを忘れやすかった。ビルドの手順を Makefile にまとめるとよかった。
 
 ### 使用したツール
