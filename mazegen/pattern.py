@@ -1,4 +1,7 @@
 """迷路の中央に描く「42」パターンの形と、置く位置の計算。"""
+
+from mazegen.errors import MazeGenError
+
 PATTERN_42 = [
     "#...###",
     "#.....#",
@@ -38,10 +41,10 @@ def pattern_position(width: int, height: int) -> tuple[int, int]:
         パターンの左上の角の座標 (x, y)。
 
     Raises:
-        ValueError: 盤面が小さく、パターンを置けない場合。
+        MazeGenError: 盤面が小さく、パターンを置けない場合。
     """
     if can_place_pattern(width, height) is False:
-        raise ValueError(f"入力された幅と高さでは42を表示できません: {width, height}")
+        raise MazeGenError(f"入力された幅と高さでは42を表示できません: {width, height}")
     x = (width - PATTERN_WIDTH) // 2
     y = (height - PATTERN_HEIGHT) // 2
     return (x, y)
@@ -60,7 +63,7 @@ def pattern_cells(width: int, height: int) -> set[tuple[int, int]]:
         閉じたマスの座標 (x, y) の集合。
 
     Raises:
-        ValueError: 盤面が小さく、パターンを置けない場合。
+        MazeGenError: 盤面が小さく、パターンを置けない場合。
     """
     pattern_x, pattern_y = pattern_position(width, height)
     coordinates = set()

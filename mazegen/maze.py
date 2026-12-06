@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from mazegen.errors import MazeGenError
+
 ALL_WALLS = 0b1111
 
 # ビット番号 0 ~ 3 の順番 北東南西
@@ -78,10 +80,10 @@ class Maze:
             壁が閉じていれば True、開いていれば False。
 
         Raises:
-            ValueError: 座標が迷路の範囲外の場合。
+            MazeGenError: 座標が迷路の範囲外の場合。
         """
         if not self.range_judge(coordinates):
-            raise ValueError(f"座標が範囲外です: {coordinates}")
+            raise MazeGenError(f"座標が範囲外です: {coordinates}")
         x, y = coordinates
         grid_num = self.grid[y][x]
         bit = DIRECTION_BITS[direction]
@@ -122,14 +124,14 @@ class Maze:
             direction: 消す壁の方向。'N'、'E'、'S'、'W' のいずれか。
 
         Raises:
-            ValueError: 座標が迷路の範囲外の場合、または
+            MazeGenError: 座標が迷路の範囲外の場合、または
                 指定した壁が外周の壁の場合。
         """
         if not self.range_judge(coordinates):
-            raise ValueError(f"座標が範囲外です: {coordinates}")
+            raise MazeGenError(f"座標が範囲外です: {coordinates}")
         new_coordinates = self.neighbor(coordinates, direction)
         if not self.range_judge(new_coordinates):
-            raise ValueError(f"外周の壁は消せません: {new_coordinates}")
+            raise MazeGenError(f"外周の壁は消せません: {new_coordinates}")
         self._clear_wall_bit(coordinates, direction)
         new_direction = OPPOSITE_DIRECTION[direction]
         self._clear_wall_bit(new_coordinates, new_direction)
@@ -165,7 +167,7 @@ class Maze:
             行き止まりなら True、そうでなければ False。
 
         Raises:
-            ValueError: 座標が迷路の範囲外の場合。
+            MazeGenError: 座標が迷路の範囲外の場合。
         """
         wall_count = 0
         for direction in DIRECTION_BITS:
