@@ -5,11 +5,12 @@
 （display.py は文字列を返すだけで、入出力はここに集約）。
 
 公開 API:
-    run(maze, regenerate=None): 対話ループを起動する
+    run(maze, entry, exit, path, regenerate=None): 対話ループを起動する
 """
-from typing import Any, Callable
+from typing import Callable
 
 from app.display import to_text, WALL_COLORS
+from mazegen import Maze
 
 
 def _print_menu() -> None:
@@ -21,7 +22,13 @@ def _print_menu() -> None:
     print("4. Quit")
 
 
-def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
+def run(
+        maze: Maze,
+        entry: tuple[int, int],
+        exit: tuple[int, int],
+        path: str,
+        regenerate: Callable[[], tuple[Maze, str]] | None = None
+        ) -> None:
     """対話メニューを起動する。
 
     ループ構造:
@@ -34,8 +41,9 @@ def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
         5. ループ先頭に戻る（次の描画で状態反映）
 
     サポートする操作:
-        '1' (Re-generate): regenerate コールバックで新しい迷路を取得。
-            regenerate=None の場合はメッセージを出すだけ。
+        '1' (Re-generate): regenerate コールバックで新しい迷路と経路を取得。
+            入口・出口は変わらない。regenerate=None の場合は
+            メッセージを出すだけ。
         '2' (Show / Hide the shortest path): show_path のトグル
         '3' (Rotate the wall colours): color_index を次へ進める。
             壁色と 42 パターン色が同時に循環する。
@@ -46,10 +54,12 @@ def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
         1〜4 以外の入力は '"Invalid choice..."' を表示してループ継続。
 
     Args:
-        maze: 描画対象の迷路オブジェクト（to_text に渡せるもの）。
-            Any 型だが、実際には display.to_text が受け入れる形
-            （width / height / has_wall / entry / exit / pattern_cells / solve）。
-        regenerate: 新しい迷路を作って返すコールバック関数。
+        maze: 最初に描画する迷路。
+        entry: 入口の座標 (x, y)。
+        exit: 出口の座標 (x, y)。
+        path: maze の入口から出口への最短経路。N/E/S/W の方向文字列。
+        regenerate: 新しい迷路とその最短経路を (maze, path) で返す
+            コールバック関数。
             '1' を押した時に呼び出される。None なら再生成機能無効。
             a_maze_ing.py がランダム seed で再生成する関数を渡す。
     """
@@ -58,7 +68,8 @@ def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
     while True:
         color = WALL_COLORS[color_index]
         pattern_color = WALL_COLORS[(color_index + 1) % len(WALL_COLORS)]
-        print(to_text(maze, show_path, color, pattern_color))
+        print(to_text(maze, entry, exit, path, show_path,
+                      color, pattern_color))
         _print_menu()
         try:
             choice = input("Choice? (1-4): ")
@@ -71,7 +82,7 @@ def run(maze: Any, regenerate: Callable[[], Any] | None = None) -> None:
                 print("Re-generate is not available "
                       "(needs a_maze_ing.py integration)")
             else:
-                maze = regenerate()
+                maze, path = regenerate()
         elif choice == "2":
             show_path = not show_path
         elif choice == "3":
