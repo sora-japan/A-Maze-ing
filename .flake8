@@ -6,6 +6,5 @@ exclude =
     *.egg-info,
     __pycache__,
     .mypy_cache,
-    .pytest_cache,
-    mazegen
+    .pytest_cache
 max-line-length = 100
