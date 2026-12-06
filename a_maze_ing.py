@@ -37,6 +37,7 @@ from app.config import ConfigError, parse_config
 from mazegen import MazeGenerator, solve
 from app.writer import write_maze, WriteError
 from app.menu import run
+from mazegen import MazeGenError
 
 
 def main() -> int:
@@ -83,6 +84,9 @@ def main() -> int:
 
         initial_seed = config.seed if config.seed is not None else 42
         maze = build_maze(initial_seed)
+        if not maze.pattern_cells:
+            print("maze too small to place the '42'"
+                  " pattern (needs at least 9x7) ")
 
         def regenerate() -> Any:
             """新しい seed で迷路を作り直す"""
@@ -91,7 +95,7 @@ def main() -> int:
         write_maze(maze, config.output_file)
         run(maze, regenerate)
         return 0
-    except (ConfigError, WriteError) as e:
+    except (ConfigError, WriteError, MazeGenError) as e:
         print(f"{e}", file=sys.stderr)
         return 1
     except Exception as e:
