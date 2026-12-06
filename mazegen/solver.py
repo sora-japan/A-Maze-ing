@@ -30,7 +30,7 @@ def solve(maze: Maze, entry: tuple[int, int], exit: tuple[int, int]) -> str:
             入口から出口にたどり着けない場合（出口が範囲外の場合を含む）。
     """
     if entry == exit:
-        raise MazeGenError(f"入口と出口が同じです: {entry}")
+        raise MazeGenError(f"Entry and exit are the same: {entry}")
     came_from: dict[
         tuple[int, int], tuple[tuple[int, int], str] | None
     ] = {entry: None}
@@ -46,7 +46,7 @@ def solve(maze: Maze, entry: tuple[int, int], exit: tuple[int, int]) -> str:
             came_from[neighbor] = (coordinates, direction)
             queue.append(neighbor)
     if exit not in came_from:
-        raise MazeGenError(f"入口から出口に辿り着けません: {exit}")
+        raise MazeGenError(f"No path from entry to exit: {exit}")
     path = ""
     record = came_from[exit]
     while record is not None:

@@ -61,22 +61,20 @@ class MazeGenerator:
         start = self.entry
         goal = self.exit
         if maze.range_judge(start) is False:
-            raise MazeGenError(f"入口の位置が範囲外です: {start}")
+            raise MazeGenError(f"Entry out of range: {start}")
         if maze.range_judge(goal) is False:
-            raise MazeGenError(f"出口の位置が範囲外です: {goal}")
+            raise MazeGenError(f"Exit out of range: {goal}")
         if start == goal:
-            raise MazeGenError(f"入口と出口の位置が同じです: {start}")
+            raise MazeGenError(f"Entry and exit are the same: {start}")
         visited = set()  # これまでに一度でも通ったマス全部
         if can_place_pattern(self.width, self.height) is True:
             cell_42 = pattern_cells(self.width, self.height)
             visited |= cell_42
             maze.pattern_cells = cell_42
             if start in cell_42:
-                raise MazeGenError(
-                    f"入口が「42」のマスと重なっています: {start}"
-                )
+                raise MazeGenError(f"Entry overlaps the 42 pattern: {start}")
             elif goal in cell_42:
-                raise MazeGenError(f"出口が「42」のマスと重なっています: {goal}")
+                raise MazeGenError(f"Exit overlaps the 42 pattern: {goal}")
         stack = []  # スタートから今いるマスまでの道標
         stack.append(start)
         visited.add(start)
