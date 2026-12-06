@@ -83,7 +83,7 @@ class Maze:
             MazeGenError: 座標が迷路の範囲外の場合。
         """
         if not self.range_judge(coordinates):
-            raise MazeGenError(f"座標が範囲外です: {coordinates}")
+            raise MazeGenError(f"Coordinates out of range: {coordinates}")
         x, y = coordinates
         grid_num = self.grid[y][x]
         bit = DIRECTION_BITS[direction]
@@ -128,10 +128,10 @@ class Maze:
                 指定した壁が外周の壁の場合。
         """
         if not self.range_judge(coordinates):
-            raise MazeGenError(f"座標が範囲外です: {coordinates}")
+            raise MazeGenError(f"Coordinates out of range: {coordinates}")
         new_coordinates = self.neighbor(coordinates, direction)
         if not self.range_judge(new_coordinates):
-            raise MazeGenError(f"外周の壁は消せません: {new_coordinates}")
+            raise MazeGenError(f"Cannot remove outer wall: {new_coordinates}")
         self._clear_wall_bit(coordinates, direction)
         new_direction = OPPOSITE_DIRECTION[direction]
         self._clear_wall_bit(new_coordinates, new_direction)

@@ -44,7 +44,7 @@ def pattern_position(width: int, height: int) -> tuple[int, int]:
         MazeGenError: 盤面が小さく、パターンを置けない場合。
     """
     if can_place_pattern(width, height) is False:
-        raise MazeGenError(f"入力された幅と高さでは42を表示できません: {width, height}")
+        raise MazeGenError(f"Maze too small to draw 42: {width, height}")
     x = (width - PATTERN_WIDTH) // 2
     y = (height - PATTERN_HEIGHT) // 2
     return (x, y)
