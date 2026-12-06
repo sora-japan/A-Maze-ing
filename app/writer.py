@@ -1,8 +1,21 @@
+"""迷路の出力ファイル書き出しモジュール。
+
+課題 IV.5 のフォーマットで Maze オブジェクトをテキストファイルに保存する。
+入出力の失敗は WriteError に翻訳して呼び出し側に伝える。
+
+公開 API:
+    WriteError: 書き出し失敗時の例外
+    write_maze(maze, path): Maze を課題フォーマットでファイルに書き出す
+"""
 from typing import Any
 
 
 class WriteError(Exception):
-    """迷路のファイル書き出しで発生するエラー"""
+    """迷路のファイル書き出しで発生するエラー。
+
+    OSError 系（open 失敗、書き込み失敗、close 時のフラッシュ失敗）を
+    ラップし、呼び出し側は WriteError だけ捕まえれば十分にする。
+    """
 
 
 def write_maze(maze: Any, path: str) -> None:

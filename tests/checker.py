@@ -11,35 +11,44 @@ solve）を満たすオブジェクトなら、DummyMaze でも本物の mazegen
 
 想定する使い方:
     - B7 として、A の MazeGenerator のデバッグ支援に使う
-    - 将来の結合テスト (B8) で自動チェックに組み込む
+    - 結合テスト（B8）で自動チェックに組み込む
     - 開発中の確認用スクリプトから呼び出す
 
-検証項目 (課題 IV.4):
+実装済みチェック（PERFECT=True / False 両方で有効）:
     - 壁の整合性: 隣接セル間で同じ壁を共有していること
-    - 外周の壁: 迷路の端が必ず壁で囲まれていること
+    - 外周の壁: 迷路の端が必ず壁で閉じられていること
     - 3x3 開放エリア禁止: 3x3 の連続した通路が無いこと
-    - 入口 / 出口: 存在・範囲内・相異
-    - 42 パターン: pattern_cells が空でないこと
-    - PERFECT=True: 入口から出口への経路がちょうど1本（完全迷路）
-    - PERFECT=False: Pac-man 風ボード
-        - 全通路の到達可能性
-        - 四隅と中央が通路
-        - 独立経路が2つ以上
-        - 行き止まりが稀
+    - 連結性: 全通路セルが入口から到達可能（42 パターンは除外）
+
+未実装（提供 maze_analyzer.py で代替可能）:
+    - PERFECT=True の唯一経路判定
+    - PERFECT=False の独立経路数 / 四隅中央 / 行き止まり数判定
+    - これらは課題配布の tools/maze_analyzer.py が担う
 
 公開 API:
     CheckError: 検証失敗時に投げる例外
     check_walls_correctness(maze): 壁の整合性
     check_out_walls(maze): 外周の壁
     check_big_space(maze): 3x3 以上の開放エリア無し
-    (今後追加予定)
-    check_pattern_42(maze): 42 パターンの存在
-    check_unique_path(maze): PERFECT=True 用、唯一経路
-    check_connectivity(maze): PERFECT=False 用、全通路到達可能
-    check_corners_and_center(maze): PERFECT=False 用、四隅と中央が通路
-    check_multiple_loops(maze): PERFECT=False 用、独立経路2つ以上
-    check_dead_ends(maze, max_dead_ends): PERFECT=False 用、行き止まり数の上限
-    check_maze(maze, perfect): 迷路モードに応じて必要なチェックを順に実行
+    check_connectivity(maze): 全通路到達可能（42 パターン除外）
+
+実行例（まとめて使う時）:
+    source .venv/bin/activate
+    python3 -c "
+    from mazegen import MazeGenerator
+    from tests.checker import (
+        check_walls_correctness, check_out_walls,
+        check_big_space, check_connectivity,
+    )
+    gen = MazeGenerator(20, 15, (0,0), (19,14), False, 42)
+    m = gen.generate()
+    m.entry = gen.entry
+    check_walls_correctness(m)
+    check_out_walls(m)
+    check_big_space(m)
+    check_connectivity(m)
+    print('All checks PASSED')
+    "
 """
 
 
@@ -54,17 +63,26 @@ class CheckError(Exception):
 def check_walls_correctness(maze: Any) -> None:
     """壁の整合性を検証する。
 
-      隣接セル間で同じ壁を共有しているかをチェックする。
-      (x, y) の東壁と (x+1, y) の西壁、
-      (x, y) の南壁と (x, y+1) の北壁が一致している必要がある。
+    隣接セル間で同じ壁を共有しているかをチェックする。
+    (x, y) の東壁と (x+1, y) の西壁、
+    (x, y) の南壁と (x, y+1) の北壁が一致している必要がある。
 
-      Args:
-          maze: 検証対象の迷路オブジェクト。
-              width, height, has_wall((x, y), dir) を持つこと。
+    Args:
+        maze: 検証対象の迷路オブジェクト。
+            width, height, has_wall((x, y), dir) を持つこと。
 
-      Raises:
-          CheckError: 壁情報に不整合がある場合。
-      """
+    Raises:
+        CheckError: 壁情報に不整合がある場合。
+
+    Example:
+        python3 -c "
+        from mazegen import MazeGenerator
+        from tests.checker import check_walls_correctness
+        m = MazeGenerator(20, 15, (0,0), (19,14), True, 42).generate()
+        check_walls_correctness(m)
+        print('OK')
+        "
+    """
 
     for y in range(maze.height):
         for x in range(maze.width - 1):
@@ -89,6 +107,15 @@ def check_out_walls(maze: Any) -> None:
 
     Raises:
         CheckError: 外周のどこかに壁が無い場合、位置を含むメッセージで。
+
+    Example:
+        python3 -c "
+        from mazegen import MazeGenerator
+        from tests.checker import check_out_walls
+        m = MazeGenerator(20, 15, (0,0), (19,14), True, 42).generate()
+        check_out_walls(m)
+        print('OK')
+        "
     """
     for x in range(maze.width):
         if not maze.has_wall((x, 0), "N"):
@@ -147,6 +174,15 @@ def check_big_space(maze: Any) -> None:
     Raises:
         CheckError: 3x3 以上の開放エリアが見つかった場合、
             左上座標を含むメッセージで。
+
+    Example:
+        python3 -c "
+        from mazegen import MazeGenerator
+        from tests.checker import check_big_space
+        m = MazeGenerator(20, 15, (0,0), (19,14), False, 42).generate()
+        check_big_space(m)
+        print('OK')
+        "
     """
     for y in range(maze.height - 2):
         for x in range(maze.width - 2):
@@ -175,6 +211,17 @@ def check_connectivity(maze: Any) -> None:
     Raises:
         CheckError: 42 パターン以外に到達不能なセルがある場合、
             そのセルの座標を含むメッセージで。
+
+    Example:
+        python3 -c "
+        from mazegen import MazeGenerator
+        from tests.checker import check_connectivity
+        gen = MazeGenerator(20, 15, (0,0), (19,14), False, 42)
+        m = gen.generate()
+        m.entry = gen.entry
+        check_connectivity(m)
+        print('OK')
+        "
     """
     queue = deque([maze.entry])
     visited = {maze.entry}

@@ -1,3 +1,14 @@
+"""設定ファイルのパースと検証。
+
+config.txt（KEY=VALUE 形式）を読み、pydantic ベースの MazeConfig として
+検証済みデータモデルを返す。パース・検証の失敗はすべて ConfigError に
+翻訳して呼び出し側に伝える。
+
+公開 API:
+    MazeConfig: 迷路生成の設定を表す検証済みモデル
+    ConfigError: 設定ファイルの読み込みや検証で発生するエラー
+    parse_config(path): ファイルを読んで MazeConfig を返す
+"""
 from typing import Any
 
 from pydantic import BaseModel, field_validator, model_validator, ValidationError
@@ -109,7 +120,12 @@ class MazeConfig(BaseModel):
 
 
 class ConfigError(Exception):
-    """設定ファイルの読み込みや検証で発生するエラー"""
+    """設定ファイルの読み込みや検証で発生するエラー。
+
+    parse_config が投げる唯一の例外。内部で発生する OSError や
+    ValidationError 等をすべてこの型に翻訳するため、a_maze_ing.py は
+    ConfigError だけキャッチすれば設定由来のエラーをまとめて扱える。
+    """
 
 
 def parse_config(path: str) -> "MazeConfig":
