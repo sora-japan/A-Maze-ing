@@ -1,0 +1,10 @@
+[flake8]
+exclude =
+    .venv,
+    build,
+    dist,
+    *.egg-info,
+    __pycache__,
+    .mypy_cache,
+    .pytest_cache
+max-line-length = 100
