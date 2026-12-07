@@ -1,3 +1,9 @@
+"""迷路の盤面を表す Maze クラスと、方向に関する定数。
+
+各マスの壁を 4bit（ビット 0 が北、1 が東、2 が南、3 が西）で持ち、
+壁の判定・削除、隣のマスの計算、範囲と行き止まりの判定を提供する。
+"""
+
 from dataclasses import dataclass, field
 
 from mazegen.errors import MazeGenError

@@ -79,8 +79,7 @@ def run(
 
         if choice == "1":
             if regenerate is None:
-                print("Re-generate is not available "
-                      "(needs a_maze_ing.py integration)")
+                print("Re-generate is not available.")
             else:
                 maze, path = regenerate()
         elif choice == "2":

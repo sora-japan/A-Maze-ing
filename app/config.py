@@ -32,7 +32,7 @@ class MazeConfig(BaseModel):
         exit: 出口の座標 (x, y)。範囲内かつ entry と異なる必要がある。
         output_file: 出力ファイル名（空文字不可）。
         perfect: 完全迷路フラグ。True なら唯一経路、False ならループ有り。
-        seed: 乱数シード。省略時は None（生成器側でランダム）。
+        seed: 乱数シード。省略時は None（a_maze_ing.py が 42 を使う）。
     """
 
     width: int
@@ -127,8 +127,9 @@ class MazeConfig(BaseModel):
 class ConfigError(Exception):
     """設定ファイルの読み込みや検証で発生するエラー。
 
-    parse_config が投げる唯一の例外。内部で発生する OSError や
-    ValidationError 等をすべてこの型に翻訳するため、a_maze_ing.py は
+    parse_config が投げる唯一の例外。内部で発生する OSError、
+    UnicodeDecodeError、ValidationError 等をすべてこの型に翻訳するため、
+    a_maze_ing.py は
     ConfigError だけキャッチすれば設定由来のエラーをまとめて扱える。
     """
 
@@ -149,6 +150,7 @@ def parse_config(path: str) -> "MazeConfig":
     Raises:
         ConfigError: 次のいずれかの異常が発生した場合、
             - ファイルを開けない（存在しない、権限なし、ディレクトリ指定等）
+            - ファイルを UTF-8 のテキストとして読めない（バイナリ等）
             - '=' を含まない行がある
             - キーが重複している
             - 必須キーが欠落している
@@ -157,7 +159,7 @@ def parse_config(path: str) -> "MazeConfig":
     """
     data: dict[str, Any] = {}
     try:
-        with open(path, "r") as f:
+        with open(path, "r", encoding="utf-8") as f:
             for line_no, line in enumerate(f, start=1):
                 line = line.strip()
                 if not line:
@@ -177,6 +179,8 @@ def parse_config(path: str) -> "MazeConfig":
                 data[key] = value
     except OSError as e:
         raise ConfigError(f"{path}: cannot open file: {e}") from e
+    except UnicodeDecodeError as e:
+        raise ConfigError(f"{path}: not a UTF-8 text file: {e}") from e
 
     REQUIRED = ("width", "height", "entry", "exit", "output_file", "perfect")
     miss = [k for k in REQUIRED if k not in data]
