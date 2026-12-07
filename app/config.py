@@ -152,6 +152,7 @@ def parse_config(path: str) -> "MazeConfig":
             - ファイルを開けない（存在しない、権限なし、ディレクトリ指定等）
             - ファイルを UTF-8 のテキストとして読めない（バイナリ等）
             - '=' を含まない行がある
+            - '=' の直前または直後に空白がある（例: 'WIDTH = 20'）
             - キーが重複している
             - 必須キーが欠落している
             - ENTRY / EXIT が 'x,y' 形式でない、または整数に変換できない
@@ -173,6 +174,10 @@ def parse_config(path: str) -> "MazeConfig":
                     raise ConfigError(f"{path}:{line_no}: "
                                       f"invalid line (no '='): "
                                       f"{line!r}") from e
+                if key != key.rstrip() or value != value.lstrip():
+                    raise ConfigError(f"{path}:{line_no}: "
+                                      f"spaces around '=' are not allowed: "
+                                      f"{line!r}")
                 if key in data:
                     raise ConfigError(f"{path}:{line_no}: "
                                       f"duplicate key: {key!r}")
