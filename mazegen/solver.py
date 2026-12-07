@@ -26,8 +26,8 @@ def solve(maze: Maze, entry: tuple[int, int], exit: tuple[int, int]) -> str:
         'N'、'E'、'S'、'W' の1文字で表した文字列（例: "EESEN"）。
 
     Raises:
-        MazeGenError: 入口と出口が同じ場合、または
-            入口から出口にたどり着けない場合（出口が範囲外の場合を含む）。
+        MazeGenError: 入口と出口が同じ場合、入口が迷路の範囲外の場合、
+            または入口から出口にたどり着けない場合（出口が範囲外の場合を含む）。
     """
     if entry == exit:
         raise MazeGenError(f"Entry and exit are the same: {entry}")

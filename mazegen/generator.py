@@ -14,8 +14,8 @@ DIRECTIONS = ["N", "E", "S", "W"]
 class MazeGenerator:
     """設定にもとづいて迷路を生成するクラス。
 
-    PERFECT=True なら完全迷路（入口から出口への道が1本だけの迷路）を、
-    PERFECT=False なら行き止まりをなくしてループを作った迷路を生成する。
+    perfect が True なら完全迷路（入口から出口への道が1本だけの迷路）を、
+    False なら行き止まりをなくしてループを作った迷路を生成する。
 
     Attributes:
         width: 横方向（x）のマスの数。

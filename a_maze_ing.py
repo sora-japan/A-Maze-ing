@@ -18,6 +18,10 @@
     8. 例外を一元キャッチして stderr に出力、exit code を返す
         - ConfigError / WriteError / MazeGenError → 1
         - その他（想定外バグ）→ 2
+        - Ctrl-C (KeyboardInterrupt) → 130
+
+依存パッケージ（pydantic）が無い場合は、import の時点で
+"missing dependency" を表示して exit code 1 で終了する。
 
 依存の向き: a_maze_ing.py → app/ / mazegen/
 （本ファイルは薄い司令塔として振る舞い、細かいロジックは各モジュールに委譲する）
@@ -55,8 +59,10 @@ def main() -> int:
 
     Returns:
         0: 正常終了。
-        1: 引数不正 / 設定エラー (ConfigError) / 書き出し失敗 (WriteError)。
+        1: 引数不正 / 設定エラー (ConfigError) / 書き出し失敗 (WriteError) /
+            迷路を生成できない (MazeGenError)。
         2: 予期しない例外（catch-all）。
+        130: Ctrl-C (KeyboardInterrupt) で中断された。
     """
     if len(sys.argv) != 2:
         print(f"usage: python3 {sys.argv[0]} <config_file>", file=sys.stderr)
