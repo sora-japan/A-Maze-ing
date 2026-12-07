@@ -258,7 +258,7 @@ SEED=42
 - 依存は一方通行です。`a_maze_ing.py` が `app/` と `mazegen/` を使い、`app/` が
   `mazegen/` を使います。`mazegen/` は `app/` を一切 `import` しません。
 
-このパッケージは wheel としてリポジトリ直下に置いています。`MAZEGEN.md` は
+このパッケージは wheel としてリポジトリ直下に置いています。`mazegen/README.md` は
 `pyproject.toml` の `readme` に指定しているので wheel のメタデータ（long description）に
 埋め込まれ、`LICENSE.md` は `dist-info/licenses/` に同梱されます。
 
@@ -392,17 +392,12 @@ except MazeGenError as e:
 
 ### うまくいったこと
 
-<!-- TODO: 二人の実感に合わせて見直す（下書き） -->
-
 - **担当の境界がはっきりしていた。** パッケージとアプリで分けたことで、互いのファイルがほとんど衝突しなかった。課題 VI（再利用性）の要件も自然に満たせた。
 - **すべての変更をブランチと PR で取り込んだ。** 相手の担当部分も読む機会になった。
 
 ### 改善できる点
 
-<!-- TODO: 二人の実感に合わせて見直す（下書き） -->
-
 - **インターフェースの合意:** Phase 0 で `Maze` のインターフェースを固め切れなかった。そのため、結合時はアプリ側で迷路に属性を後から付けてしのぎ、最後に「入口・出口・経路を引数で渡す」形に作り直す手間がかかった。
-- **テスト:** `pytest` などによるユニットテストを十分に整備できなかった。検証は、配布物の analyzer と手動の実行が中心になった。
 - **wheel の更新:** パッケージのソースを変更した後に、ルートの wheel を作り直すのを忘れやすかった。ビルドの手順を Makefile にまとめるとよかった。
 
 ### 使用したツール
@@ -417,9 +412,11 @@ except MazeGenError as e:
 
 ### 参考資料
 
-<!-- TODO: 下記以外に参考にした資料（記事、チュートリアルなど）を二人で追記する -->
-
 - 課題の仕様書（`docs/en.subject-15.pdf`）
+- [DFS（深さ優先探索）の解説 - Zenn](https://zenn.dev/student_blog/articles/244ddb10afe9de)
+- [DFS（深さ優先探索）の解説 - Qiita](https://qiita.com/morgen-code/items/cf5cea2ef843d42586b2)
+- [BFS（幅優先探索）の解説 - Qiita](https://qiita.com/morgen-code/items/f439dbe5ea61cf787495)
+- [BFS で経路を復元する方法](https://tech.aru-zakki.com/bsf-constrcut-route/)
 
 ### AI の使用について
 
@@ -427,9 +424,10 @@ Claude / Claude Code を、次の作業に使いました。
 
 | 作業 | 対象 |
 |---|---|
-| 課題の理解と翻訳 | 英語の課題 PDF を日本語に訳し、要件を整理した（`docs/a_maze_ing_日本語訳.md`） |
-| 設計と計画の相談 | 役割分担、ファイル構成、モジュール間のインターフェース、工数の見積もりを検討した（`docs/team_plan.md`、`docs/file_roles.md`） |
-| 要件のチェックと README | 実装が課題要件を満たしているかを確認し（lint、エラー処理、analyzer での一括検証、wheel の再ビルド）、README の下書きを作った |
+| 課題の理解と翻訳 | 英語の課題 PDF を日本語に訳し、要件を整理した |
+| 設計と計画の相談 | 役割分担、ファイル構成、モジュール間のインターフェース、工数の見積もりを検討した |
+| 要件のチェック | 実装が課題要件を満たしているかを確認した |
+| ドキュメント | README とパッケージのドキュメント（`mazegen/README.md`）の下書き |
 
 AI の出力はそのまま採用せず、内容を自分たちで読み、実際に動かし、メンバー同士でレビューしてから使いました。
 
